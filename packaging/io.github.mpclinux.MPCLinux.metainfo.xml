@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.mpclinux.MPCLinux</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>MPC-Linux</name>
+  <summary>Media Player Classic style video player</summary>
+  <description>
+    <p>MPC-Linux is a video and audio player for Linux that looks and behaves like Media Player Classic - Home Cinema.
+    It uses Qt for the interface and mpv for playback, so it plays practically every format with hardware decoding.</p>
+    <p>Features: MPC-HC style menus and right-click player menu, tree-style Options dialog, favorites, position memory,
+    Pan and Scan, shaders, after-playback actions, a MediaInfo report in the file properties and fully rebindable keys.</p>
+    <p>Inspired by Media Player Classic - Home Cinema. It contains no code from that project and is not affiliated with it.</p>
+  </description>
+  <launchable type="desktop-id">mpc-linux.desktop</launchable>
+  <url type="homepage">https://github.com/mpclinux/mpc-linux</url>
+  <url type="bugtracker">https://github.com/mpclinux/mpc-linux/issues</url>
+  <developer id="io.github.mpclinux"><name>MPC-Linux contributors</name></developer>
+  <content_rating type="oars-1.1"/>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Video</category>
+    <category>Player</category>
+  </categories>
+  <provides>
+    <binary>mpc-linux</binary>
+  </provides>
+  <releases>
+    <release version="0.5" date="2026-12-01">
+      <description>
+        <p>First public release.</p>
+      </description>
+    </release>
+  </releases>
+</component>

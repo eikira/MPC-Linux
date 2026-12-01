@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=MPC-Linux
+GenericName=Media Player
+Comment=Media Player Classic style video player for Linux
+Exec=mpc-linux %F
+Icon=mpc-linux
+Terminal=false
+Categories=AudioVideo;Video;Player;
+Keywords=video;audio;player;mpc;movie;
+StartupWMClass=mpc-linux
+MimeType=video/mp4;video/x-matroska;video/webm;video/avi;video/x-msvideo;video/quicktime;video/mpeg;video/x-flv;video/ogg;audio/mpeg;audio/flac;audio/ogg;audio/x-wav;audio/mp4;audio/aac;audio/x-matroska;audio/x-scpls;audio/x-mpegurl;

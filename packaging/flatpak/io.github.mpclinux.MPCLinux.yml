@@ -1,0 +1,74 @@
+# Flatpak recipe. Build:  flatpak-builder --user --install-deps-from=flathub --force-clean --repo=repo build-dir packaging/flatpak/io.github.mpclinux.MPCLinux.yml
+# Before building, scripts/flatpak-prepare.sh <arch> copies wheels + program files into packaging/flatpak/stage/.
+app-id: io.github.mpclinux.MPCLinux
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+command: mpc-linux
+finish-args:
+  - --share=ipc
+  - --socket=x11
+  - --socket=wayland
+  - --socket=pulseaudio
+  - --device=dri
+  - --share=network                # streams / URLs
+  - --filesystem=xdg-videos:ro
+  - --filesystem=xdg-music:ro
+  - --filesystem=xdg-download:ro
+  - --filesystem=xdg-run/gvfs:ro
+  - --talk-name=org.freedesktop.ScreenSaver
+  - --talk-name=org.freedesktop.Notifications
+  - --env=QT_QPA_PLATFORM=xcb
+modules:
+  - name: xcb-util-cursor            # required by Qt's xcb platform plugin
+    buildsystem: autotools
+    sources:
+      - type: git
+        url: https://gitlab.freedesktop.org/xorg/lib/libxcb-cursor.git
+        tag: xcb-util-cursor-0.1.5
+  - name: libass
+    buildsystem: autotools
+    sources:
+      - type: git
+        url: https://github.com/libass/libass.git
+        tag: 0.17.3
+  - name: ffmpeg
+    config-opts:
+      - --enable-shared
+      - --disable-static
+      - --disable-doc
+      - --enable-gpl
+      - --enable-libass
+      - --disable-debug
+    sources:
+      - type: git
+        url: https://git.ffmpeg.org/ffmpeg.git
+        tag: n7.1.1
+  - name: libplacebo
+    buildsystem: meson
+    config-opts: [-Ddemos=false, -Dtests=false]
+    sources:
+      - type: git
+        url: https://code.videolan.org/videolan/libplacebo.git
+        tag: v7.349.0
+  - name: mpv
+    buildsystem: meson
+    config-opts: [-Dlibmpv=true, -Dcplayer=false, -Dtests=false, -Dmanpage-build=disabled]
+    sources:
+      - type: git
+        url: https://github.com/mpv-player/mpv.git
+        tag: v0.39.0
+  - name: mpc-linux
+    buildsystem: simple
+    build-commands:
+      - python3 -m venv --system-site-packages /app/venv
+      - /app/venv/bin/pip install --no-index --find-links=wheels PySide6-Essentials python-mpv
+      - install -d /app/lib/mpc-linux
+      - install -m644 program/mpc_*.py program/mpc-linux.svg /app/lib/mpc-linux/
+      - install -Dm755 mpc-linux.sh /app/bin/mpc-linux
+      - install -Dm644 io.github.mpclinux.MPCLinux.desktop /app/share/applications/io.github.mpclinux.MPCLinux.desktop
+      - install -Dm644 io.github.mpclinux.MPCLinux.metainfo.xml /app/share/metainfo/io.github.mpclinux.MPCLinux.metainfo.xml
+      - install -Dm644 program/mpc-linux.svg /app/share/icons/hicolor/scalable/apps/io.github.mpclinux.MPCLinux.svg
+    sources:
+      - type: dir
+        path: stage
