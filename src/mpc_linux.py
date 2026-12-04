@@ -35,7 +35,7 @@ from mpc_menus import Menus  # noqa: E402
 from mpc_options import OptionsDialog  # noqa: E402
 
 APP_NAME = "MPC-Linux"
-APP_VERSION = "0.5"
+APP_VERSION = "0.6"
 
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "mpc-linux"
 CONFIG_FILE = CONFIG_DIR / "settings.json"
@@ -74,7 +74,7 @@ C_PRESSED = QColor("#161616")
 # ----------------------------------------------------------------------------
 DEFAULTS = {
     # window state
-    "geometry": None, "always_on_top": False, "options_page": "Player",
+    "geometry": None, "options_page": "Player",
     "volume": 100, "mute": False, "remember_volume": True, "default_volume": 100,
     "default_speed": 1.0, "start_paused": False,
     # player
@@ -90,7 +90,7 @@ DEFAULTS = {
     "mouse_middle": "none", "mouse_right": "menu_short", "mouse_wheel": "volume",
     "mouse_x1": "prev", "mouse_x2": "next", "mouse_ctrl_wheel": "seek", "shaders": [],
     # interface
-    "theme": "dark", "show_tooltip": True, "time_remaining": False, "show_osd": True, "osd_size": 40,
+    "theme": "dark", "show_tooltip": True, "show_hwdec_badge": True, "time_remaining": False, "show_osd": True, "osd_size": 40,
     "autofit": True, "autofit_percent": 100, "center_on_open": False, "remember_window_size": True,
     "start_view": "normal", "ontop_mode": "never",
     "ui_seekbar": True, "ui_controls": True, "ui_status": True,
@@ -172,16 +172,15 @@ def fmt_time(t):
     return f"{t // 3600:02d}:{t // 60 % 60:02d}:{t % 60:02d}"
 
 
-def parse_time(text):
-    text = text.strip()
-    try:
-        parts = [float(p) for p in text.split(":")]
-    except ValueError:
-        return None
-    t = 0.0
-    for p in parts:
-        t = t * 60 + p
-    return t
+def hwdec_badge(current, codec=""):
+    """Status-bar badge for the decoder in use: (text, hardware_active, tooltip).
+
+    `current` is mpv's `hwdec-current` ("" / "no" / None while software decoding)."""
+    cur = (current or "").strip()
+    if cur and cur != "no":
+        extra = f" ({codec})" if codec else ""
+        return "HW", True, f"Hardware decoding active: {cur}{extra}"
+    return "SW", False, "Software decoding (hardware decoding is not in use for this file)"
 
 
 # ----------------------------------------------------------------------------
@@ -733,7 +732,6 @@ class MainWindow(Commands, Menus, QMainWindow):
         self.chapters = []
         self.fs = False
         self.view_mode = "normal"
-        self._pending = None
         self._resumed = False
         self._autofit_done = False
         self._pre_fs = {}
@@ -748,7 +746,7 @@ class MainWindow(Commands, Menus, QMainWindow):
             volume_max=100, log_handler=lambda *a: None, loglevel="error")
         self.mpv.observe_property("time-pos", lambda n, v: self.prop.emit(n, v))
         for name in ("duration", "pause", "idle-active", "path", "volume", "mute", "track-list",
-                     "chapter-list", "speed", "video-params", "media-title"):
+                     "chapter-list", "speed", "video-params", "media-title", "hwdec-current"):
             self.mpv.observe_property(name, lambda n, v: self.prop.emit(n, v))
 
         @self.mpv.event_callback("file-loaded")
@@ -852,8 +850,13 @@ class MainWindow(Commands, Menus, QMainWindow):
         self.lbl_time.setToolTip("Click to switch between total and remaining time")
         self.lbl_time.clicked.connect(self._toggle_remaining)
         self.lbl_time.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.lbl_hw = QLabel("")
+        self.lbl_hw.setAlignment(Qt.AlignCenter)
+        self.lbl_hw.setMinimumWidth(30)
+        self.lbl_hw.hide()
         sb.addWidget(self.lbl_status, 1)
         sb.addPermanentWidget(self.lbl_info)
+        sb.addPermanentWidget(self.lbl_hw)
         sb.addPermanentWidget(self.lbl_time)
 
     def _build_playlist_dock(self):
@@ -956,6 +959,7 @@ class MainWindow(Commands, Menus, QMainWindow):
         self.panel.seek.show_tooltip = bool(s["show_tooltip"])
         self.hide_timer.setInterval(int(float(s["fs_hide_delay"]) * 1000))
         self.act_disc.setEnabled(not s["disable_disc"])
+        self._update_hw_badge()
         self.update_ontop()
         self._setup_tray()
         self._update_title()
@@ -1189,7 +1193,7 @@ class MainWindow(Commands, Menus, QMainWindow):
             self.mpv.pause = not self.mpv.pause
 
     def stop(self):
-        self._remember_position(clear_if_stopped=False)
+        self._remember_position()
         try:
             self.mpv.command("stop")
         except Exception:
@@ -1412,6 +1416,34 @@ class MainWindow(Commands, Menus, QMainWindow):
                 self.lbl_info.setText(f"{v['dw']}×{v['dh']}   ")
         elif name == "speed":
             self.sync_rate(v)
+        elif name == "hwdec-current":
+            self._update_hw_badge()
+
+    def _update_hw_badge(self):
+        """Show HW / SW for the file that is playing; hidden when idle or switched off in Options."""
+        lbl = self.lbl_hw
+        if not self.settings["show_hwdec_badge"] or self.state == "stopped" or not self.path:
+            lbl.hide()
+            return
+        try:
+            current = self.mpv.hwdec_current
+            codec = self.mpv.video_codec or ""
+            has_video = bool(self.mpv.video_params)
+        except Exception:
+            lbl.hide()
+            return
+        if not has_video:        # audio only: nothing to decode on the GPU
+            lbl.hide()
+            return
+        text, active, tip = hwdec_badge(current, codec.split(" ")[0])
+        lbl.setText(text)
+        lbl.setToolTip(tip)
+        lbl.setStyleSheet(
+            "QLabel { color: #ffffff; background: #2e8b57; border-radius: 3px; padding: 0 4px; font-weight: bold; }"
+            if active else
+            "QLabel { color: #9a9a9a; background: transparent; border: 1px solid #6a6a6a;"
+            " border-radius: 3px; padding: 0 4px; }")
+        lbl.show()
 
     def _set_state(self, st):
         self.state = st
@@ -1419,6 +1451,7 @@ class MainWindow(Commands, Menus, QMainWindow):
         self.lbl_status.setText(text)
         self.panel.b_play.setEnabled(st != "playing")
         self.panel.b_pause.setEnabled(st == "playing")
+        self._update_hw_badge()
         if st == "stopped":
             self.lbl_info.setText("")
             self.dur = 0
@@ -1442,7 +1475,7 @@ class MainWindow(Commands, Menus, QMainWindow):
         else:
             self.lbl_time.setText(f"{fmt_time(self.pos)} / {fmt_time(self.dur)}")
 
-    def _remember_position(self, clear_if_stopped=True):
+    def _remember_position(self):
         st = self.settings
         if not self.path or not (st["remember_disc_position"] if self.disc_dir else st["remember_position"]):
             return
@@ -1634,7 +1667,10 @@ class MainWindow(Commands, Menus, QMainWindow):
             self.unsetCursor()
             self.video.unsetCursor()
             self.central.overlay = False
-            self.showMaximized() if self._pre_fs.get("max") else self.showNormal()
+            if self._pre_fs.get("max"):
+                self.showMaximized()
+            else:
+                self.showNormal()
             self.menuBar().setVisible(self._pre_fs.get("menu", True))
             self.statusBar().setVisible(self._pre_fs.get("status", True))
             for d in self._pre_fs.get("docks", []):

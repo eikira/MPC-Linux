@@ -26,6 +26,11 @@
     <binary>mpc-linux</binary>
   </provides>
   <releases>
+    <release version="0.6" date="2026-12-04">
+      <description>
+        <p>Fixes the right-click menu and Options dialog after saving unknown values, adds a HW/SW decoding badge to the status bar, and updates bundled components.</p>
+      </description>
+    </release>
     <release version="0.5" date="2026-12-01">
       <description>
         <p>First public release.</p>

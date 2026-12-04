@@ -71,6 +71,24 @@ def step(delay):
 def _():
     check("file plays", w.state == "playing" and w.dur > 5)
     check("icon loaded", not w.windowIcon().isNull())
+    check("decoder badge shows HW or SW while video plays",
+          w.lbl_hw.isVisibleTo(w) and w.lbl_hw.text() in ("HW", "SW"))
+    check("badge text helper", m.hwdec_badge("videotoolbox-copy", "h264")[:2] == ("HW", True)
+          and m.hwdec_badge("no")[:2] == ("SW", False) and m.hwdec_badge(None)[:2] == ("SW", False)
+          and m.hwdec_badge("")[:2] == ("SW", False))
+    w.settings["show_hwdec_badge"] = False
+    w._update_hw_badge()
+    check("badge can be switched off", not w.lbl_hw.isVisibleTo(w))
+    w.settings["show_hwdec_badge"] = True
+    w._update_hw_badge()
+    # regression: an unknown saved dropdown value must survive opening and applying Options
+    import mpc_options as O
+    w.settings["mouse_right"] = "legacy_value"
+    dlg = O.OptionsDialog(w)
+    kept = [getter() for key, getter in dlg.bound if key == "mouse_right"]
+    check("Options keeps unknown saved dropdown value", kept == ["legacy_value"])
+    dlg.deleteLater()
+    w.settings["mouse_right"] = "menu_short"
     QTest.mouseClick(w.video, Qt.LeftButton, Qt.NoModifier, QPoint(100, 80))
 
 

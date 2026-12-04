@@ -176,8 +176,8 @@ class Menus:
                    None, True, False, label=AFTER_LABELS[k])
             g.addAction(a)
             self.after_actions[k] = a
-        for prop, text, d in (("brightness", "Brightness", 1), ("contrast", "Contrast", 1),
-                              ("saturation", "Saturation", 1), ("hue", "Hue", 1)):
+        for prop, text in (("brightness", "Brightness"), ("contrast", "Contrast"),
+                           ("saturation", "Saturation"), ("hue", "Hue")):
             mk(prop + "_up", f"{text} Increase", lambda p=prop: self.color_step(p, 2))
             mk(prop + "_down", f"{text} Decrease", lambda p=prop: self.color_step(p, -2))
         mk("color_reset", "Reset Colour Settings", self.color_reset)

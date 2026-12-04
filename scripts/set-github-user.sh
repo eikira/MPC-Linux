@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 USER_GH="${1:?usage: $0 <github-username> [repo-name]}"; REPO="${2:-mpc-linux}"
 IDUSER=$(printf '%s' "$USER_GH" | tr 'A-Z-' 'a-z_')        # app-ids may not contain '-'
 grep -rIl --exclude-dir=build --exclude-dir=dist --exclude-dir=.git -e 'mpclinux' . | while read -r f; do
-    case "$f" in ./scripts/set-github-user.sh|./docs/PUBLISHING.md) continue ;; esac
+    case "$f" in ./scripts/set-github-user.sh) continue ;; esac
     sed -i -e "s#github.com/mpclinux/mpc-linux#github.com/$USER_GH/$REPO#g" \
            -e "s#github.com/mpclinux/#github.com/$USER_GH/#g" \
            -e "s#io\.github\.mpclinux#io.github.$IDUSER#g" "$f"

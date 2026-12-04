@@ -550,7 +550,10 @@ class OptionsDialog(QDialog):
         for label, val in items:
             w.addItem(label, val)
         i = w.findData(self.s[key])
-        w.setCurrentIndex(max(0, i))
+        if i < 0:       # a saved value this list does not know: keep it instead of silently resetting it
+            w.addItem(f"{self.s[key]} (saved value)", self.s[key])
+            i = w.count() - 1
+        w.setCurrentIndex(i)
         w.currentIndexChanged.connect(self._mark)
         self.bound.append((key, w.currentData))
         return w
@@ -772,6 +775,7 @@ class OptionsDialog(QDialog):
             self.chk("show_tooltip", "Show time tooltip on the seek bar"),
             self.chk("time_remaining", "Show remaining time instead of total time"),
             self.chk("show_osd", "Show on-screen display (OSD) messages"),
+            self.chk("show_hwdec_badge", "Show HW / SW decoding badge in the status bar"),
             ("OSD font size:", self.spin("osd_size", 10, 80)))
         win = self.group(
             "Window",

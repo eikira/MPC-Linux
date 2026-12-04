@@ -16,7 +16,7 @@ src/mpc-linux.svg    icon source; src/mpc-linux.desktop  desktop entry (Exec=mpc
 assets/              icon SVG + PNGs 16–512 (penguin + play button; original artwork)
 packaging/           versions.env, metainfo, deb/, appimage/, flatpak/
 scripts/             check.sh, fetch-wheels.sh, make-source-tarball.sh, version.sh, flatpak-prepare.sh
-tests/test_app.py    headless UI test (13 checks)
+tests/test_app.py    headless UI test (17 checks)
 .github/workflows/build.yml   CI: checks → deb ×2, AppImage ×2, Flatpak ×2 → release on `v*` tags
 ```
 `class MainWindow(Commands, Menus, QMainWindow)` — the mixins share state through `self`. mpc_menus/mpc_commands must not import mpc_linux (circular); they use `self.MEDIA_SUFFIXES` / `self.win.MEDIA_FILTER`.
@@ -35,7 +35,7 @@ tests/test_app.py    headless UI test (13 checks)
 ## Test and check
 ```bash
 scripts/check.sh                          # py_compile, pyflakes, desktop-file-validate, appstreamcli, bash -n, yaml
-xvfb-run -a python3 tests/test_app.py     # needs ffmpeg, libmpv2, xvfb; generates its own clips; prints RESULT: ALL PASSED (13/13)
+xvfb-run -a python3 tests/test_app.py     # needs ffmpeg, libmpv2, xvfb; generates its own clips; prints RESULT: ALL PASSED (17/17)
 ```
 Debian/Ubuntu deps for tests: `libmpv2 ffmpeg mediainfo xvfb libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-image0 libxcb-render-util0 libxcb-xinerama0 libegl1 libgl1`, plus `pip install PySide6-Essentials python-mpv pyflakes` and `python3-yaml desktop-file-utils appstream`. Tests use `QT_QPA_PLATFORM=xcb`; right-clicks are sent with `QTest.mouseClick` and menu checks run from a `QTimer` because `QMenu.exec` blocks. Run Python with `-I` when handling untrusted files.
 
@@ -55,10 +55,10 @@ How the pieces work:
 * **deb**: program in `/usr/lib/mpc-linux`, wheels in `/usr/share/mpc-linux/wheels`. `postinst` builds a venv offline; `/usr/bin/mpc-linux` is a launcher that re-creates `~/.cache/mpc-linux/venv` if missing and shows a zenity/notify-send message on failure. `postrm` removes the venv.
 * **AppImage**: relocatable CPython unpacked into `AppDir/usr/python`, wheels installed with `--no-index`, libmpv + mediainfo + ffmpeg and their libraries copied by `linuxdeploy`, custom `AppRun` sets `APPDIR`, `LD_LIBRARY_PATH` and starts the bundled Python. Qt trimmed (qml, translations, examples).
 * **Flatpak**: app-id `io.github.mpclinux.MPCLinux` (desktop file, icon and metainfo are renamed to it by `flatpak-prepare.sh`). No MediaInfo module — the Properties dialog falls back to mpv track data. The recipe is the least tested part (the x86_64 build was not run during development); CI marks it `continue-on-error`.
-* **Replace the placeholders** `mpclinux` (GitHub user) and the app-id/URLs in the metainfo and manifest if the repository lives under another name (see `docs/PUBLISHING.md`).
+* **Replace the placeholders** `mpclinux` (GitHub user) and the app-id/URLs in the metainfo and manifest if the repository lives under another name (`scripts/set-github-user.sh` does this).
 
-## Verification status of release files (0.5)
-Built and tested on x86_64 Ubuntu 24.04: amd64 `.deb`, x86_64 AppImage (full UI test suite run inside its bundled Python), source tarball. Built but not executed on ARM hardware: arm64 `.deb`. Produced by CI only: aarch64 AppImage, both Flatpaks. Report problems with these on the issue tracker.
+## Verification status of release files (0.6)
+Built and tested on x86_64 Linux (Ubuntu-based sandbox): amd64 `.deb` (installed, venv imports PySide6 6.12.1, full UI test suite 17/17), x86_64 AppImage (full UI test suite run inside its bundled CPython 3.12.14 + PySide6 6.12.1), source tarball, `scripts/check.sh` (exits non-zero on problems; verified with an injected error). The UI tests also pass on system Python 3.13. Built but not executed on ARM hardware: arm64 `.deb`. Produced by CI only, never run during development: aarch64 AppImage and both Flatpaks (the 0.6 manifest also bumps mpv to v0.42.0 and libass to 0.17.5 without a test build; if the Flatpak job fails, revert those two tags to v0.39.0 / 0.17.3). Report problems with these on the issue tracker.
 
 ## Conventions
 No code from GPL-incompatible sources; keep SPDX header (`GPL-3.0-or-later`) on source files; keep the code free of duplicate definitions (pyflakes is part of `check.sh`); no private test/cleanup logic in public code; user-visible strings in English.

@@ -2,7 +2,7 @@
 
 A Media Player Classic–style video player for Linux: the familiar compact window, menus, keyboard shortcuts and mouse actions, running on top of [mpv](https://mpv.io) (libmpv) with a Qt 6 interface.
 
-> **Status: 0.5, early release.** It is used daily and has an automated UI test suite, but expect rough edges. Bug reports are welcome.
+> **Status: 0.6, early release.** It is used daily and has an automated UI test suite, but expect rough edges. Bug reports are welcome.
 >
 > *Inspired by Media Player Classic – Home Cinema. MPC-Linux is an independent project written from scratch; it contains no code from MPC-HC (which is a Windows/DirectShow program) and is not affiliated with it.*
 
@@ -12,11 +12,11 @@ Get the file for your system from the [Releases page](../../releases/latest) and
 
 | You use | Download | How to install |
 |---|---|---|
-| Ubuntu, Debian, Mint, Pop!_OS … (Intel/AMD PC) | `mpc-linux_0.5_amd64.deb` | double-click, **Install** |
-| same, on ARM (Raspberry Pi 5, Apple-silicon VM, ARM laptops) | `mpc-linux_0.5_arm64.deb` | double-click, **Install** |
-| Any other distribution | `MPC-Linux-0.5-x86_64.AppImage` / `…-aarch64.AppImage` | right-click → Properties → *Allow executing as program*, then double-click |
-| Fedora, Arch, openSUSE … with Flatpak | `MPC-Linux-0.5-x86_64.flatpak` / `…-aarch64.flatpak` | double-click, or `flatpak install --user <file>` |
-| Source | `mpc-linux-0.5-source.tar.gz` | see [Building](#building) |
+| Ubuntu, Debian, Mint, Pop!_OS … (Intel/AMD PC) | `mpc-linux_0.6_amd64.deb` | double-click, **Install** |
+| same, on ARM (Raspberry Pi 5, Apple-silicon VM, ARM laptops) | `mpc-linux_0.6_arm64.deb` | double-click, **Install** |
+| Any other distribution | `MPC-Linux-0.6-x86_64.AppImage` / `…-aarch64.AppImage` | right-click → Properties → *Allow executing as program*, then double-click |
+| Fedora, Arch, openSUSE … with Flatpak | `MPC-Linux-0.6-x86_64.flatpak` / `…-aarch64.flatpak` | double-click, or `flatpak install --user <file>` |
+| Source | `mpc-linux-0.6-source.tar.gz` | see [Building](#building) |
 
 Everything the player needs is inside the package; the `.deb` installs without an internet connection (it only pulls `libmpv`, `mediainfo` and similar libraries from your distribution). If an AppImage will not start, your system lacks FUSE 2 (`sudo apt install libfuse2t64`, older releases `libfuse2`).
 
@@ -57,10 +57,10 @@ All packaging scripts run on Linux and are driven from the repository root. Deta
 scripts/check.sh                                 # static checks
 xvfb-run -a python3 tests/test_app.py            # UI tests (headless)
 scripts/fetch-wheels.sh x86_64                   # or aarch64: bundled Qt/mpv wheels
-packaging/deb/build-deb.sh amd64                 # → dist/mpc-linux_0.5_amd64.deb
-packaging/appimage/build-appimage.sh x86_64      # → dist/MPC-Linux-0.5-x86_64.AppImage
+packaging/deb/build-deb.sh amd64                 # → dist/mpc-linux_0.6_amd64.deb
+packaging/appimage/build-appimage.sh x86_64      # → dist/MPC-Linux-0.6-x86_64.AppImage
 scripts/flatpak-prepare.sh x86_64 && flatpak-builder …   # see AGENTS.md
-scripts/make-source-tarball.sh                   # → dist/mpc-linux-0.5-source.tar.gz
+scripts/make-source-tarball.sh                   # → dist/mpc-linux-0.6-source.tar.gz
 ```
 
 Run straight from a checkout: `pip install PySide6-Essentials python-mpv`, install `libmpv2`, then `python3 src/mpc_linux.py`.
